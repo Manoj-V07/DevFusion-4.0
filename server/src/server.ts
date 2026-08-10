@@ -2,6 +2,8 @@ import app from './app';
 import { env } from './config/env';
 import { connectDatabase } from './config/db';
 import { logger } from './config/logger';
+import { Server as SocketServer } from 'socket.io';
+import { initSocketServer } from './config/socket';
 
 // Uncaught Exception handling
 process.on('uncaughtException', (err: Error) => {
@@ -18,6 +20,16 @@ const startServer = async () => {
     logger.info(`🚀 Server running in [${env.NODE_ENV}] mode on port ${env.PORT}`);
     logger.info(`📖 Swagger API documentation available at http://localhost:${env.PORT}/api-docs`);
   });
+
+  // Initialize Socket.IO Server
+  const io = new SocketServer(server, {
+    cors: {
+      origin: env.CORS_ORIGIN === '*' ? '*' : env.CORS_ORIGIN.split(','),
+      credentials: true,
+    },
+  });
+  initSocketServer(io);
+  logger.info(`⚡ Socket.IO server initialized successfully`);
 
   // Unhandled Rejection handling
   process.on('unhandledRejection', (err: any) => {

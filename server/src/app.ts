@@ -8,6 +8,7 @@ import { env } from './config/env';
 import { logger } from './config/logger';
 import { rateLimiter } from './middlewares/rateLimit.middleware';
 import { errorHandler } from './middlewares/error.middleware';
+import { sanitizeMiddleware } from './middlewares/sanitize.middleware';
 import apiRouter from './routes';
 import { swaggerSpec } from './docs/swagger';
 import { AppError } from './utils/appError';
@@ -28,6 +29,7 @@ app.use(rateLimiter);
 
 // Request Parsing
 app.use(express.json());
+app.use(sanitizeMiddleware);
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 

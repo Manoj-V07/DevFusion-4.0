@@ -44,4 +44,7 @@ const TaskSchema = new Schema<ITask>(
   { timestamps: true }
 );
 
+TaskSchema.index({ projectId: 1, status: 1 });
+TaskSchema.index({ assigneeId: 1, status: 1 });
+
 export const Task = model<ITask>('Task', TaskSchema);

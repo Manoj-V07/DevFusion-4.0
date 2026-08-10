@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { User, IUser } from '../models/user.model';
 import { Workspace, IWorkspace, IWorkspaceMember } from '../models/workspace.model';
+import { Project, IProject } from '../models/project.model';
 import { AppError } from '../utils/appError';
 
 declare global {
@@ -10,6 +11,7 @@ declare global {
       user?: IUser;
       workspace?: IWorkspace;
       workspaceMember?: IWorkspaceMember;
+      project?: IProject;
     }
   }
 }
@@ -136,6 +138,50 @@ export const requireWorkspaceRole = (...roles: ('workspace_owner' | 'project_man
 
     next();
   };
+};
+
+// Project Scoped Middleware
+export const requireProjectMember = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const projectId = req.params.projectId || req.params.id;
+
+    if (!projectId) {
+      return next(new AppError('Project ID is missing from request parameters', 400));
+    }
+
+    if (!mongooseIsValidObjectId(projectId)) {
+      return next(new AppError('Invalid Project ID format', 400));
+    }
+
+    const project = await Project.findById(projectId);
+    if (!project) {
+      return next(new AppError('Project not found', 404));
+    }
+
+    if (!req.user) {
+      return next(new AppError('Authentication required.', 401));
+    }
+
+    // Workspace owners and project managers automatically have project access in their workspace
+    const isWorkspaceAdmin =
+      req.workspaceMember &&
+      ['workspace_owner', 'project_manager'].includes(req.workspaceMember.role);
+
+    // Otherwise, check if user is the project owner or explicitly in the project's member list
+    const isProjectOwner = project.ownerId.toString() === req.user._id.toString();
+    const isAssignedMember = project.members.some(
+      (mId) => mId.toString() === req.user!._id.toString()
+    );
+
+    if (!isWorkspaceAdmin && !isProjectOwner && !isAssignedMember) {
+      return next(new AppError('You do not have permission to access this project', 403));
+    }
+
+    req.project = project;
+    next();
+  } catch (error) {
+    next(error);
+  }
 };
 
 // Helper function to check if string is a valid ObjectId without importing mongoose in full

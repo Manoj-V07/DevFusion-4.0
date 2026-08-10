@@ -214,7 +214,6 @@ Sends a 6-digit password reset OTP to the user's email.
   "data": null
 }
 ```
-*(Note: In local `development` environment only, the JSON response returns the generated `otp` code under data for easy endpoint testing: `{"success": true, "message": "...", "data": {"otp": "123456"}}`)*
 
 ---
 
@@ -358,29 +357,8 @@ Registers a tenant organization.
 * **Body Parameters:**
   - `name` (string, required)
 
-#### Sample Request Body
-```json
-{
-  "name": "Acme Corporation"
-}
-```
-
-#### Sample Response (201 Created)
-```json
-{
-  "success": true,
-  "message": "Organization created successfully",
-  "data": {
-    "name": "Acme Corporation",
-    "slug": "acme-corporation",
-    "status": "trial",
-    "billingPlan": "basic",
-    "_id": "67a960c6bb802c92bfb30d40",
-    "createdAt": "2026-08-10T05:25:26.547Z",
-    "updatedAt": "2026-08-10T05:25:26.547Z"
-  }
-}
-```
+#### Sample Response (211 Created)
+Returns organization document.
 
 ---
 
@@ -388,20 +366,6 @@ Registers a tenant organization.
 * **URL:** `/api/v1/organizations/:id/billing`
 * **Method:** `GET`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
-
-#### Sample Response (200 OK)
-```json
-{
-  "success": true,
-  "message": "Billing information retrieved successfully",
-  "data": {
-    "organizationId": "67a960c6bb802c92bfb30d40",
-    "name": "Acme Corporation",
-    "billingPlan": "basic",
-    "status": "trial"
-  }
-}
-```
 
 ---
 
@@ -412,32 +376,10 @@ Registers a tenant organization.
 * **Body Parameters:**
   - `billingPlan` (string, enum: `basic`, `premium`, `enterprise`, required)
 
-#### Sample Request Body
-```json
-{
-  "billingPlan": "premium"
-}
-```
-
-#### Sample Response (200 OK)
-```json
-{
-  "success": true,
-  "message": "Organization billing plan updated successfully",
-  "data": {
-    "_id": "67a960c6bb802c92bfb30d40",
-    "name": "Acme Corporation",
-    "slug": "acme-corporation",
-    "status": "active",
-    "billingPlan": "premium"
-  }
-}
-```
-
 ---
 
 ### 4. Create Workspace
-Registers a workspace under an organization. If `organizationId` is omitted, the system auto-provisions a default Organization named after the user. The creator is added as the `workspace_owner`. Requires verified email address.
+Registers a workspace under an organization. The creator is added as the `workspace_owner`. Requires verified email address.
 * **URL:** `/api/v1/workspaces`
 * **Method:** `POST`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
@@ -447,38 +389,6 @@ Registers a workspace under an organization. If `organizationId` is omitted, the
   - `logoUrl` (string, optional)
   - `departments` (array of strings, optional)
 
-#### Sample Request Body
-```json
-{
-  "name": "Dev Engineering",
-  "departments": ["Frontend", "Backend"]
-}
-```
-
-#### Sample Response (201 Created)
-```json
-{
-  "success": true,
-  "message": "Workspace created successfully",
-  "data": {
-    "name": "Dev Engineering",
-    "slug": "dev-engineering",
-    "organizationId": "67a960c6bb802c92bfb30d40",
-    "ownerId": "67a960c6b01bb3c669e87d06",
-    "members": [
-      {
-        "userId": "67a960c6b01bb3c669e87d06",
-        "role": "workspace_owner",
-        "joinedAt": "2026-08-10T05:25:26.550Z"
-      }
-    ],
-    "invitations": [],
-    "departments": ["Frontend", "Backend"],
-    "_id": "67a960c6bb802c92bfb30d43"
-  }
-}
-```
-
 ---
 
 ### 5. Get My Workspaces
@@ -487,78 +397,33 @@ Lists all workspaces where the user is currently a registered member.
 * **Method:** `GET`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 
-#### Sample Response (200 OK)
-```json
-{
-  "success": true,
-  "message": "Workspaces retrieved successfully",
-  "data": [
-    {
-      "_id": "67a960c6bb802c92bfb30d43",
-      "name": "Dev Engineering",
-      "slug": "dev-engineering",
-      "organizationId": {
-        "_id": "67a960c6bb802c92bfb30d40",
-        "name": "Acme Corporation",
-        "billingPlan": "premium"
-      },
-      "ownerId": {
-        "_id": "67a960c6b01bb3c669e87d06",
-        "name": "Alex Dev",
-        "email": "alex@devfusion.com"
-      }
-    }
-  ]
-}
-```
-
 ---
 
 ### 6. Get Workspace Details
-Fetches membership profiles, invitations, and setup configs of a specific workspace. Accessible to members only.
 * **URL:** `/api/v1/workspaces/:id`
 * **Method:** `GET`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 
-#### Sample Response (200 OK)
-Returns full workspace model object populating member user metadata (ID, name, email, avatar).
-
 ---
 
 ### 7. Update Workspace Settings
-Updates settings. Restricted to `workspace_owner`.
+Restricted to `workspace_owner`.
 * **URL:** `/api/v1/workspaces/:id`
 * **Method:** `PUT`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
-* **Body Parameters:**
-  - `name` (string, optional)
-  - `logoUrl` (string, optional)
-  - `departments` (array of strings, optional)
-
-#### Sample Response (200 OK)
-Returns updated workspace document.
 
 ---
 
 ### 8. Delete Workspace
-Deletes a workspace. Restricted to `workspace_owner`.
+Restricted to `workspace_owner`.
 * **URL:** `/api/v1/workspaces/:id`
 * **Method:** `DELETE`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 
-#### Sample Response (200 OK)
-```json
-{
-  "success": true,
-  "message": "Workspace deleted successfully",
-  "data": null
-}
-```
-
 ---
 
 ### 9. Invite Workspace Member
-Creates a membership invitation. Generates a unique invite link. Restricted to `workspace_owner` and `project_manager`.
+Creates a membership invitation. Restricted to `workspace_owner` and `project_manager`.
 * **URL:** `/api/v1/workspaces/:id/invite`
 * **Method:** `POST`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
@@ -567,78 +432,24 @@ Creates a membership invitation. Generates a unique invite link. Restricted to `
   - `role` (string, enum: `workspace_owner`, `project_manager`, `team_member`, `client`, required)
   - `department` (string, optional)
 
-#### Sample Request Body
-```json
-{
-  "email": "sam@devfusion.com",
-  "role": "team_member",
-  "department": "Frontend"
-}
-```
-
-#### Sample Response (200 OK)
-```json
-{
-  "success": true,
-  "message": "Member invitation created successfully",
-  "data": {
-    "email": "sam@devfusion.com",
-    "role": "team_member",
-    "token": "555392199072e63911026726c73dc60bbbfa...",
-    "inviteLink": "http://localhost:5000/api/v1/workspaces/join?token=555392199072e63911026726c73dc60bbbfa..."
-  }
-}
-```
-
 ---
 
 ### 10. Join Workspace (Accept Invite)
-Appends the authenticated user to the workspace members list using the invitation token.
 * **URL:** `/api/v1/workspaces/join`
 * **Method:** `POST`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 * **Body Parameters:**
   - `token` (string, required)
 
-#### Sample Request Body
-```json
-{
-  "token": "555392199072e63911026726c73dc60bbbfa..."
-}
-```
-
-#### Sample Response (200 OK)
-```json
-{
-  "success": true,
-  "message": "Joined workspace successfully",
-  "data": {
-    "workspaceId": "67a960c6bb802c92bfb30d43",
-    "name": "Dev Engineering",
-    "role": "team_member"
-  }
-}
-```
-
 ---
 
 ### 11. Update Member Role
-Modifies the role of a workspace member. Restricted to `workspace_owner` (and workspace owner cannot demote themselves).
+Modifies the role of a workspace member. Restricted to `workspace_owner`.
 * **URL:** `/api/v1/workspaces/:id/members/:userId/role`
 * **Method:** `PUT`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 * **Body Parameters:**
-  - `role` (string, enum: `workspace_owner`, `project_manager`, `team_member`, `client`, required)
-
-#### Sample Request Body
-```json
-{
-  "role": "project_manager"
-}
-```
-
-#### Sample Response (200 OK)
-Returns updated workspace document.
+  - `role` (string, required)
 
 ---
 
@@ -648,41 +459,18 @@ Expels a member from the workspace. Restricted to `workspace_owner`.
 * **Method:** `DELETE`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 
-#### Sample Response (200 OK)
-Returns updated workspace document.
-
 ---
 
 ### 13. Get System Permissions
-Lists all available platform resources and permission operations.
 * **URL:** `/api/v1/permissions`
 * **Method:** `GET`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 
-#### Sample Response (200 OK)
-```json
-{
-  "success": true,
-  "message": "Permissions retrieved successfully",
-  "data": [
-    {
-      "_id": "67a960b4afbc92496bf7cedb",
-      "resource": "projects",
-      "action": "create",
-      "description": "Create Projects"
-    }
-  ]
-}
-```
-
 ---
 
 ### 14. Get Roles
-Lists system default roles and custom workspace-level roles.
 * **URL:** `/api/v1/roles`
 * **Method:** `GET`
-* **Query Parameters:**
-  - `workspaceId` (string, optional - filters to include custom roles for this workspace)
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 
 ---
@@ -698,34 +486,190 @@ Registers a custom workspace role mapping permission ObjectIds. Restricted to `w
   - `workspaceId` (string, required)
   - `permissions` (array of permission ObjectIds, required)
 
+---
+
+## Phase 4 — Project, Milestone & Activity Management APIs
+
+All endpoints are mounted relative to active workspaces.
+
+### 1. Create Project
+Registers a project inside the workspace. Logs `"project_created"`. Allowed for `workspace_owner` and `project_manager`.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `name` (string, required)
+  - `description` (string, optional)
+  - `status` (string, enum: `active`, `archived`, `completed`, optional, default: `active`)
+  - `priority` (string, enum: `low`, `medium`, `high`, `urgent`, optional, default: `medium`)
+  - `deadline` (date string, optional)
+  - `members` (array of user IDs, optional)
+
 #### Sample Request Body
 ```json
 {
-  "name": "Release Engineer",
-  "description": "Manages builds and releases",
-  "workspaceId": "67a960c6bb802c92bfb30d43",
-  "permissions": ["67a960b4afbc92496bf7cedb"]
+  "name": "SaaS Dashboard Project",
+  "description": "Building project collaboration interface",
+  "deadline": "2026-09-09T00:00:00.000Z"
 }
 ```
 
-#### Sample Response (211 Created)
+#### Sample Response (201 Created)
 ```json
 {
   "success": true,
-  "message": "Custom role created successfully",
+  "message": "Project created successfully",
   "data": {
-    "_id": "67a960c6bb802c92bfb30d77",
-    "name": "Release Engineer",
-    "description": "Manages builds and releases",
-    "workspaceId": "67a960c6bb802c92bfb30d43",
-    "permissions": [
-      {
-        "_id": "67a960b4afbc92496bf7cedb",
-        "resource": "projects",
-        "action": "create",
-        "description": "Create Projects"
-      }
-    ]
+    "name": "SaaS Dashboard Project",
+    "description": "Building project collaboration interface",
+    "workspaceId": "67a9616bc7da87f71177d7b6",
+    "ownerId": "67a9616986d0626a39430465",
+    "members": [
+      "67a9616986d0626a39430465"
+    ],
+    "status": "active",
+    "priority": "medium",
+    "deadline": "2026-09-09T05:28:11.584Z",
+    "milestones": [],
+    "_id": "67a9616bc7da87f71177d7cf",
+    "createdAt": "2026-08-10T05:28:11.601Z",
+    "updatedAt": "2026-08-10T05:28:11.601Z"
   }
 }
 ```
+
+---
+
+### 2. Get Workspace Projects
+Retrieves all projects within the workspace. Clients and Team Members only see projects they are members of. Workspace Owners/PMs see all workspace projects.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 3. Get Project Details
+Fetches details of a specific project (populating member profiles and milestones). Requires project membership.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:id`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 4. Update Project Details
+Updates project configuration. Logs `"project_updated"`. Allowed for `workspace_owner`, `project_manager`, or the project owner.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:id`
+* **Method:** `PUT`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `name`, `description`, `status`, `priority`, `deadline` (optional)
+
+---
+
+### 5. Delete Project
+Purges a project. Logs `"project_deleted"`. Allowed for `workspace_owner` or project owner.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:id`
+* **Method:** `DELETE`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 6. Add Project Members
+Appends team members to the project. Logs `"project_members_added"`. Allowed for `workspace_owner`, `project_manager`, or project owner.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:id/members`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `memberIds` (array of user ObjectIds, required)
+
+#### Sample Request Body
+```json
+{
+  "memberIds": ["67a960c6b01bb3c669e87d08"]
+}
+```
+
+---
+
+### 7. Remove Project Member
+Expels a member from the project. Logs `"project_member_removed"`. Allowed for `workspace_owner`, `project_manager`, or project owner.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:id/members/:userId`
+* **Method:** `DELETE`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 8. Create Project Milestone
+Adds a planning milestone. Logs `"project_milestone_created"`. Allowed for `workspace_owner`, `project_manager`, or project owner.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:id/milestones`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `title` (string, required)
+  - `description` (string, optional)
+  - `dueDate` (date string, optional)
+
+#### Sample Request Body
+```json
+{
+  "title": "Beta Milestone",
+  "description": "Complete Beta features",
+  "dueDate": "2026-08-20T00:00:00.000Z"
+}
+```
+
+---
+
+### 9. Update Milestone Status
+Modifies milestone status. Logs `"project_milestone_updated"`.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:id/milestones/:milestoneId`
+* **Method:** `PUT`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `status` (string, enum: `planned`, `in_progress`, `completed`, required)
+
+#### Sample Request Body
+```json
+{
+  "status": "completed"
+}
+```
+
+---
+
+### 10. Get Project Activities Timeline
+Retrieves activity timeline logs scoped to a specific project.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:id/activities`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+#### Sample Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Project activities retrieved successfully",
+  "data": [
+    {
+      "_id": "67a9616cc7da87f71177d7ea",
+      "userId": {
+        "_id": "67a9616986d0626a39430465",
+        "name": "Owner P4",
+        "email": "owner-p4@devfusion.com"
+      },
+      "action": "project_milestone_updated",
+      "description": "Updated milestone \"Beta Milestone\" status from \"planned\" to \"completed\" in project \"SaaS Dashboard Project\"",
+      "workspaceId": "67a9616bc7da87f71177d7b6",
+      "projectId": "67a9616bc7da87f71177d7cf",
+      "createdAt": "2026-08-10T05:28:12.302Z"
+    }
+  ]
+}
+```
+
+---
+
+### 11. Get Workspace Activities Timeline
+Retrieves workspace-wide activity logs.
+* **URL:** `/api/v1/workspaces/:workspaceId/activities`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`

@@ -6,6 +6,8 @@ import orgRouter from './org.route';
 import roleRouter from './role.route';
 import projectRouter from './project.route';
 import activityRouter from './activity.route';
+import labelRouter from './label.route';
+import taskRouter from './task.route';
 
 const router = Router();
 
@@ -16,6 +18,8 @@ router.use('/workspaces', workspaceRouter);
 router.use('/organizations', orgRouter);
 router.use('/workspaces/:workspaceId/projects', projectRouter);
 router.use('/workspaces/:workspaceId/activities', activityRouter);
+router.use('/workspaces/:workspaceId/labels', labelRouter);
+router.use('/workspaces/:workspaceId/projects/:projectId/tasks', taskRouter);
 router.use('/', roleRouter); // maps /permissions and /roles
 
 export default router;

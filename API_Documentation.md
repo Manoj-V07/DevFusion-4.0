@@ -357,9 +357,6 @@ Registers a tenant organization.
 * **Body Parameters:**
   - `name` (string, required)
 
-#### Sample Response (211 Created)
-Returns organization document.
-
 ---
 
 ### 2. Get Organization Billing Plan
@@ -505,39 +502,6 @@ Registers a project inside the workspace. Logs `"project_created"`. Allowed for 
   - `deadline` (date string, optional)
   - `members` (array of user IDs, optional)
 
-#### Sample Request Body
-```json
-{
-  "name": "SaaS Dashboard Project",
-  "description": "Building project collaboration interface",
-  "deadline": "2026-09-09T00:00:00.000Z"
-}
-```
-
-#### Sample Response (201 Created)
-```json
-{
-  "success": true,
-  "message": "Project created successfully",
-  "data": {
-    "name": "SaaS Dashboard Project",
-    "description": "Building project collaboration interface",
-    "workspaceId": "67a9616bc7da87f71177d7b6",
-    "ownerId": "67a9616986d0626a39430465",
-    "members": [
-      "67a9616986d0626a39430465"
-    ],
-    "status": "active",
-    "priority": "medium",
-    "deadline": "2026-09-09T05:28:11.584Z",
-    "milestones": [],
-    "_id": "67a9616bc7da87f71177d7cf",
-    "createdAt": "2026-08-10T05:28:11.601Z",
-    "updatedAt": "2026-08-10T05:28:11.601Z"
-  }
-}
-```
-
 ---
 
 ### 2. Get Workspace Projects
@@ -549,7 +513,7 @@ Retrieves all projects within the workspace. Clients and Team Members only see p
 ---
 
 ### 3. Get Project Details
-Fetches details of a specific project (populating member profiles and milestones). Requires project membership.
+Fetches details of a specific project. Requires project membership.
 * **URL:** `/api/v1/workspaces/:workspaceId/projects/:id`
 * **Method:** `GET`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
@@ -561,8 +525,6 @@ Updates project configuration. Logs `"project_updated"`. Allowed for `workspace_
 * **URL:** `/api/v1/workspaces/:workspaceId/projects/:id`
 * **Method:** `PUT`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
-* **Body Parameters:**
-  - `name`, `description`, `status`, `priority`, `deadline` (optional)
 
 ---
 
@@ -581,13 +543,6 @@ Appends team members to the project. Logs `"project_members_added"`. Allowed for
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 * **Body Parameters:**
   - `memberIds` (array of user ObjectIds, required)
-
-#### Sample Request Body
-```json
-{
-  "memberIds": ["67a960c6b01bb3c669e87d08"]
-}
-```
 
 ---
 
@@ -609,15 +564,6 @@ Adds a planning milestone. Logs `"project_milestone_created"`. Allowed for `work
   - `description` (string, optional)
   - `dueDate` (date string, optional)
 
-#### Sample Request Body
-```json
-{
-  "title": "Beta Milestone",
-  "description": "Complete Beta features",
-  "dueDate": "2026-08-20T00:00:00.000Z"
-}
-```
-
 ---
 
 ### 9. Update Milestone Status
@@ -628,13 +574,6 @@ Modifies milestone status. Logs `"project_milestone_updated"`.
 * **Body Parameters:**
   - `status` (string, enum: `planned`, `in_progress`, `completed`, required)
 
-#### Sample Request Body
-```json
-{
-  "status": "completed"
-}
-```
-
 ---
 
 ### 10. Get Project Activities Timeline
@@ -643,33 +582,296 @@ Retrieves activity timeline logs scoped to a specific project.
 * **Method:** `GET`
 * **Headers Required:** `Authorization: Bearer <accessToken>`
 
-#### Sample Response (200 OK)
-```json
-{
-  "success": true,
-  "message": "Project activities retrieved successfully",
-  "data": [
-    {
-      "_id": "67a9616cc7da87f71177d7ea",
-      "userId": {
-        "_id": "67a9616986d0626a39430465",
-        "name": "Owner P4",
-        "email": "owner-p4@devfusion.com"
-      },
-      "action": "project_milestone_updated",
-      "description": "Updated milestone \"Beta Milestone\" status from \"planned\" to \"completed\" in project \"SaaS Dashboard Project\"",
-      "workspaceId": "67a9616bc7da87f71177d7b6",
-      "projectId": "67a9616bc7da87f71177d7cf",
-      "createdAt": "2026-08-10T05:28:12.302Z"
-    }
-  ]
-}
-```
-
 ---
 
 ### 11. Get Workspace Activities Timeline
 Retrieves workspace-wide activity logs.
 * **URL:** `/api/v1/workspaces/:workspaceId/activities`
 * **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+## Phase 5 — Tasks, Subtasks, Comments & Kanban Workflow APIs
+
+### 1. Create Workspace Label
+Registers a tag in the workspace.
+* **URL:** `/api/v1/workspaces/:workspaceId/labels`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `name` (string, required)
+  - `color` (string, hex color, required)
+
+#### Sample Request Body
+```json
+{
+  "name": "bug",
+  "color": "#FF0000"
+}
+```
+
+#### Sample Response (201 Created)
+```json
+{
+  "success": true,
+  "message": "Label created successfully",
+  "data": {
+    "name": "bug",
+    "color": "#FF0000",
+    "workspaceId": "67a9629d80d0b01a5ba54f42",
+    "_id": "67a9629e7cd0e0b7620e472f"
+  }
+}
+```
+
+---
+
+### 2. Get Workspace Labels
+* **URL:** `/api/v1/workspaces/:workspaceId/labels`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 3. Delete Workspace Label
+* **URL:** `/api/v1/workspaces/:workspaceId/labels/:id`
+* **Method:** `DELETE`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 4. Create Task
+Registers a task in the project. Status value must match one of the project's Kanban columns. Logs `"task_created"`.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `title` (string, required)
+  - `description` (string, optional)
+  - `status` (string, optional - defaults to first project Kanban column)
+  - `priority` (string, enum: `low`, `medium`, `high`, `urgent`, optional)
+  - `assigneeId` (string, user ObjectId, optional)
+  - `dueDate` (date string, optional)
+  - `storyPoints` (number, optional)
+  - `labels` (array of label ObjectIds, optional)
+
+#### Sample Request Body
+```json
+{
+  "title": "Fix Auth Hang",
+  "description": "SMTP port hangs in firewall",
+  "status": "backlog",
+  "priority": "high",
+  "assigneeId": "67a9629e80d0b01a5ba54f44",
+  "labels": ["67a9629e7cd0e0b7620e472f"]
+}
+```
+
+#### Sample Response (201 Created)
+```json
+{
+  "success": true,
+  "message": "Task created successfully",
+  "data": {
+    "_id": "67a9629e7cd0e0b7620e473e",
+    "title": "Fix Auth Hang",
+    "description": "SMTP port hangs in firewall",
+    "assigneeId": "67a9629e80d0b01a5ba54f44",
+    "reporterId": "67a9629d80d0b01a5ba54f42",
+    "projectId": "67a9629e7cd0e0b7620e471b",
+    "priority": "high",
+    "status": "backlog",
+    "storyPoints": 0,
+    "labels": ["67a9629e7cd0e0b7620e472f"],
+    "dependencies": [],
+    "createdAt": "2026-08-10T05:33:18.747Z",
+    "updatedAt": "2026-08-10T05:33:18.747Z"
+  }
+}
+```
+
+---
+
+### 5. Get Project Tasks
+Lists all tasks inside the project. Supports query filtering.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Query Parameters:**
+  - `status` (string, optional)
+  - `assigneeId` (string, optional)
+  - `priority` (string, optional)
+
+---
+
+### 6. Get Task Details
+Returns full task details populating checklist subtasks, comments thread, labels, and dependencies.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/:id`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+#### Sample Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Task details retrieved successfully",
+  "data": {
+    "_id": "67a9629e7cd0e0b7620e473e",
+    "title": "Fix Auth Hang",
+    "description": "SMTP port hangs in firewall",
+    "assigneeId": {
+      "_id": "67a9629e80d0b01a5ba54f44",
+      "name": "PM P5",
+      "email": "pm-p5@devfusion.com"
+    },
+    "reporterId": {
+      "_id": "67a9629d80d0b01a5ba54f42",
+      "name": "Owner P5",
+      "email": "owner-p5@devfusion.com"
+    },
+    "projectId": "67a9629e7cd0e0b7620e471b",
+    "priority": "high",
+    "status": "done",
+    "labels": [
+      {
+        "_id": "67a9629e7cd0e0b7620e472f",
+        "name": "bug",
+        "color": "#FF0000"
+      }
+    ],
+    "dependencies": [],
+    "subtasks": [
+      {
+        "_id": "67a9629e7cd0e0b7620e4745",
+        "title": "Debug SMTP Mail Connection",
+        "parentTaskId": "67a9629e7cd0e0b7620e473e",
+        "isCompleted": true
+      }
+    ],
+    "comments": [
+      {
+        "_id": "67a9629e7cd0e0b7620e4748",
+        "content": "Mail service should fallback to logger console output.",
+        "taskId": "67a9629e7cd0e0b7620e473e",
+        "authorId": {
+          "_id": "67a9629e80d0b01a5ba54f44",
+          "name": "PM P5"
+        }
+      }
+    ]
+  }
+}
+```
+
+---
+
+### 7. Update Task
+Modifies task fields. Logs `"task_status_changed"` if status changes, or `"task_updated"`.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/:id`
+* **Method:** `PUT`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `title`, `description`, `assigneeId`, `priority`, `status`, `dueDate`, `storyPoints`, `labels`, `dependencies` (optional)
+
+---
+
+### 8. Delete Task
+Removes a task along with its checklists and comments. Logs `"task_deleted"`.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/:id`
+* **Method:** `DELETE`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 9. Bulk Update Tasks
+Updates or deletes multiple tasks at once. Logs `"tasks_bulk_updated"` or `"tasks_bulk_deleted"`.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/bulk-update`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `taskIds` (array of string ObjectIds, required)
+  - `status` (string, optional)
+  - `priority` (string, optional)
+  - `assigneeId` (string, optional)
+  - `deleteOnly` (boolean, optional)
+
+#### Sample Request Body (Bulk Move to Column)
+```json
+{
+  "taskIds": ["67a9629e7cd0e0b7620e473e", "67a9629e7cd0e0b7620e473f"],
+  "status": "done"
+}
+```
+
+---
+
+### 10. Reconfigure Project Kanban Columns
+Configures custom columns/workflow states for the project's Kanban board. Logs `"project_columns_updated"`. Restricted to `workspace_owner` and `project_manager`.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/kanban-columns`
+* **Method:** `PUT`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `columns` (array of strings, required)
+
+#### Sample Request Body
+```json
+{
+  "columns": ["backlog", "todo", "in_progress", "qa", "done"]
+}
+```
+
+---
+
+### 11. Create Subtask Checklist Item
+Appends a checklist item to the task.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/:taskId/subtasks`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `title` (string, required)
+  - `assigneeId` (string, optional)
+
+---
+
+### 12. Update Subtask Checklist Item
+Toggles completion or reassigns subtask.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/:taskId/subtasks/:subtaskId`
+* **Method:** `PUT`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `title` (string, optional)
+  - `isCompleted` (boolean, optional)
+  - `assigneeId` (string, optional)
+
+---
+
+### 13. Delete Subtask Checklist Item
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/:taskId/subtasks/:subtaskId`
+* **Method:** `DELETE`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 14. Add Task Comment
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/:taskId/comments`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `content` (string, required)
+  - `mentions` (array of user ObjectIds, optional)
+
+---
+
+### 15. Get Task Comments
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/:taskId/comments`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 16. Delete Task Comment
+Restricted to the comment author or `workspace_owner`.
+* **URL:** `/api/v1/workspaces/:workspaceId/projects/:projectId/tasks/:taskId/comments/:commentId`
+* **Method:** `DELETE`
 * **Headers Required:** `Authorization: Bearer <accessToken>`

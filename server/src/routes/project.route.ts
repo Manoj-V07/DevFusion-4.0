@@ -10,6 +10,7 @@ import {
   createMilestone,
   updateMilestoneStatus,
 } from '../controllers/project.controller';
+import { updateKanbanColumns } from '../controllers/task.controller';
 import { getProjectActivities } from '../controllers/activity.controller';
 import { requireAuth, requireWorkspaceMember, requireProjectMember } from '../middlewares/auth.middleware';
 
@@ -34,6 +35,9 @@ router.get('/', getWorkspaceProjects);
 router.get('/:id', requireProjectMember, getProjectById);
 router.put('/:id', requireProjectMember, updateProject);
 router.delete('/:id', requireProjectMember, deleteProject);
+
+// Customizable Kanban columns
+router.put('/:id/kanban-columns', requireProjectMember, updateKanbanColumns);
 
 // Project member management
 router.post('/:id/members', requireProjectMember, addProjectMembers);

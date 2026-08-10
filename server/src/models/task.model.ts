@@ -8,7 +8,7 @@ export interface ITask extends Document {
   projectId: Types.ObjectId;
   sprintId?: Types.ObjectId;
   priority: 'low' | 'medium' | 'high' | 'urgent';
-  status: 'backlog' | 'todo' | 'in_progress' | 'code_review' | 'testing' | 'completed';
+  status: string;
   dueDate?: Date;
   storyPoints?: number;
   labels: Types.ObjectId[]; // Ref Label
@@ -33,7 +33,6 @@ const TaskSchema = new Schema<ITask>(
     },
     status: {
       type: String,
-      enum: ['backlog', 'todo', 'in_progress', 'code_review', 'testing', 'completed'],
       default: 'backlog',
       index: true,
     },

@@ -17,6 +17,7 @@ export interface IProject extends Document {
   priority: 'low' | 'medium' | 'high' | 'urgent';
   deadline?: Date;
   milestones: IMilestone[];
+  kanbanColumns: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -52,6 +53,10 @@ const ProjectSchema = new Schema<IProject>(
     },
     deadline: { type: Date },
     milestones: { type: [MilestoneSchema], default: [] },
+    kanbanColumns: {
+      type: [String],
+      default: ['backlog', 'todo', 'in_progress', 'code_review', 'testing', 'completed'],
+    },
   },
   { timestamps: true }
 );

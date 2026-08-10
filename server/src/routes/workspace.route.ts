@@ -1,37 +1,39 @@
-import { Router, Request, Response, NextFunction } from 'express';
-import { requireAuth, requireEmailVerified } from '../middlewares/auth.middleware';
-import { ApiResponse } from '../utils/apiResponse';
+import { Router } from 'express';
+import {
+  createWorkspace,
+  getMyWorkspaces,
+  getWorkspaceById,
+  updateWorkspace,
+  deleteWorkspace,
+  inviteMember,
+  joinWorkspace,
+  updateMemberRole,
+  removeMember,
+} from '../controllers/workspace.controller';
+import { requireAuth, requireEmailVerified, requireWorkspaceMember, requireWorkspaceRole } from '../middlewares/auth.middleware';
 
 const router = Router();
 
 /**
  * @openapi
- * /api/v1/workspaces:
- *   post:
- *     summary: Create workspace (Test email verification block)
- *     description: Attempt to create a workspace. Allowed only if the user's email has been verified.
- *     tags:
- *       - Workspaces
- *     security:
- *       - bearerAuth: []
- *     responses:
- *       200:
- *         description: Workspace created successfully
- *       403:
- *         description: Forbidden (email not verified)
+ * tags:
+ *   name: Workspaces
+ *   description: Tenant workspaces management, invitations, and membership control.
  */
-router.post(
-  '/workspaces',
-  requireAuth,
-  requireEmailVerified,
-  (req: Request, res: Response, next: NextFunction) => {
-    // If middleware passes, return success response
-    return ApiResponse.success(
-      res,
-      { name: req.body.name || 'Test Workspace', ownerId: req.user?._id },
-      'Workspace created successfully'
-    );
-  }
-);
+
+// Core Workspace Actions
+router.post('/', requireAuth, requireEmailVerified, createWorkspace);
+router.get('/', requireAuth, getMyWorkspaces);
+router.post('/join', requireAuth, joinWorkspace);
+
+// Specific Workspace Resource Actions
+router.get('/:id', requireAuth, requireWorkspaceMember, getWorkspaceById);
+router.put('/:id', requireAuth, requireWorkspaceMember, requireWorkspaceRole('workspace_owner'), updateWorkspace);
+router.delete('/:id', requireAuth, requireWorkspaceMember, requireWorkspaceRole('workspace_owner'), deleteWorkspace);
+
+// Membership Invitation Actions
+router.post('/:id/invite', requireAuth, requireWorkspaceMember, requireWorkspaceRole('workspace_owner', 'project_manager'), inviteMember);
+router.put('/:id/members/:userId/role', requireAuth, requireWorkspaceMember, requireWorkspaceRole('workspace_owner'), updateMemberRole);
+router.delete('/:id/members/:userId', requireAuth, requireWorkspaceMember, requireWorkspaceRole('workspace_owner'), removeMember);
 
 export default router;

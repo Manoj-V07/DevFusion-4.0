@@ -345,3 +345,387 @@ Completes the login sequence if 2FA is enabled.
 
 #### Sample Response (200 OK)
 Returns standard session payload with access token and cookie refreshToken, matching the User Login response schema.
+
+---
+
+## Phase 3 — Organizations, Workspaces, Roles, Permissions & Billing APIs
+
+### 1. Create Organization
+Registers a tenant organization.
+* **URL:** `/api/v1/organizations`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `name` (string, required)
+
+#### Sample Request Body
+```json
+{
+  "name": "Acme Corporation"
+}
+```
+
+#### Sample Response (201 Created)
+```json
+{
+  "success": true,
+  "message": "Organization created successfully",
+  "data": {
+    "name": "Acme Corporation",
+    "slug": "acme-corporation",
+    "status": "trial",
+    "billingPlan": "basic",
+    "_id": "67a960c6bb802c92bfb30d40",
+    "createdAt": "2026-08-10T05:25:26.547Z",
+    "updatedAt": "2026-08-10T05:25:26.547Z"
+  }
+}
+```
+
+---
+
+### 2. Get Organization Billing Plan
+* **URL:** `/api/v1/organizations/:id/billing`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+#### Sample Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Billing information retrieved successfully",
+  "data": {
+    "organizationId": "67a960c6bb802c92bfb30d40",
+    "name": "Acme Corporation",
+    "billingPlan": "basic",
+    "status": "trial"
+  }
+}
+```
+
+---
+
+### 3. Update Organization Billing Plan
+* **URL:** `/api/v1/organizations/:id/billing`
+* **Method:** `PUT`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `billingPlan` (string, enum: `basic`, `premium`, `enterprise`, required)
+
+#### Sample Request Body
+```json
+{
+  "billingPlan": "premium"
+}
+```
+
+#### Sample Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Organization billing plan updated successfully",
+  "data": {
+    "_id": "67a960c6bb802c92bfb30d40",
+    "name": "Acme Corporation",
+    "slug": "acme-corporation",
+    "status": "active",
+    "billingPlan": "premium"
+  }
+}
+```
+
+---
+
+### 4. Create Workspace
+Registers a workspace under an organization. If `organizationId` is omitted, the system auto-provisions a default Organization named after the user. The creator is added as the `workspace_owner`. Requires verified email address.
+* **URL:** `/api/v1/workspaces`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `name` (string, required)
+  - `organizationId` (string, optional)
+  - `logoUrl` (string, optional)
+  - `departments` (array of strings, optional)
+
+#### Sample Request Body
+```json
+{
+  "name": "Dev Engineering",
+  "departments": ["Frontend", "Backend"]
+}
+```
+
+#### Sample Response (201 Created)
+```json
+{
+  "success": true,
+  "message": "Workspace created successfully",
+  "data": {
+    "name": "Dev Engineering",
+    "slug": "dev-engineering",
+    "organizationId": "67a960c6bb802c92bfb30d40",
+    "ownerId": "67a960c6b01bb3c669e87d06",
+    "members": [
+      {
+        "userId": "67a960c6b01bb3c669e87d06",
+        "role": "workspace_owner",
+        "joinedAt": "2026-08-10T05:25:26.550Z"
+      }
+    ],
+    "invitations": [],
+    "departments": ["Frontend", "Backend"],
+    "_id": "67a960c6bb802c92bfb30d43"
+  }
+}
+```
+
+---
+
+### 5. Get My Workspaces
+Lists all workspaces where the user is currently a registered member.
+* **URL:** `/api/v1/workspaces`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+#### Sample Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Workspaces retrieved successfully",
+  "data": [
+    {
+      "_id": "67a960c6bb802c92bfb30d43",
+      "name": "Dev Engineering",
+      "slug": "dev-engineering",
+      "organizationId": {
+        "_id": "67a960c6bb802c92bfb30d40",
+        "name": "Acme Corporation",
+        "billingPlan": "premium"
+      },
+      "ownerId": {
+        "_id": "67a960c6b01bb3c669e87d06",
+        "name": "Alex Dev",
+        "email": "alex@devfusion.com"
+      }
+    }
+  ]
+}
+```
+
+---
+
+### 6. Get Workspace Details
+Fetches membership profiles, invitations, and setup configs of a specific workspace. Accessible to members only.
+* **URL:** `/api/v1/workspaces/:id`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+#### Sample Response (200 OK)
+Returns full workspace model object populating member user metadata (ID, name, email, avatar).
+
+---
+
+### 7. Update Workspace Settings
+Updates settings. Restricted to `workspace_owner`.
+* **URL:** `/api/v1/workspaces/:id`
+* **Method:** `PUT`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `name` (string, optional)
+  - `logoUrl` (string, optional)
+  - `departments` (array of strings, optional)
+
+#### Sample Response (200 OK)
+Returns updated workspace document.
+
+---
+
+### 8. Delete Workspace
+Deletes a workspace. Restricted to `workspace_owner`.
+* **URL:** `/api/v1/workspaces/:id`
+* **Method:** `DELETE`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+#### Sample Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Workspace deleted successfully",
+  "data": null
+}
+```
+
+---
+
+### 9. Invite Workspace Member
+Creates a membership invitation. Generates a unique invite link. Restricted to `workspace_owner` and `project_manager`.
+* **URL:** `/api/v1/workspaces/:id/invite`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `email` (string, required)
+  - `role` (string, enum: `workspace_owner`, `project_manager`, `team_member`, `client`, required)
+  - `department` (string, optional)
+
+#### Sample Request Body
+```json
+{
+  "email": "sam@devfusion.com",
+  "role": "team_member",
+  "department": "Frontend"
+}
+```
+
+#### Sample Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Member invitation created successfully",
+  "data": {
+    "email": "sam@devfusion.com",
+    "role": "team_member",
+    "token": "555392199072e63911026726c73dc60bbbfa...",
+    "inviteLink": "http://localhost:5000/api/v1/workspaces/join?token=555392199072e63911026726c73dc60bbbfa..."
+  }
+}
+```
+
+---
+
+### 10. Join Workspace (Accept Invite)
+Appends the authenticated user to the workspace members list using the invitation token.
+* **URL:** `/api/v1/workspaces/join`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `token` (string, required)
+
+#### Sample Request Body
+```json
+{
+  "token": "555392199072e63911026726c73dc60bbbfa..."
+}
+```
+
+#### Sample Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Joined workspace successfully",
+  "data": {
+    "workspaceId": "67a960c6bb802c92bfb30d43",
+    "name": "Dev Engineering",
+    "role": "team_member"
+  }
+}
+```
+
+---
+
+### 11. Update Member Role
+Modifies the role of a workspace member. Restricted to `workspace_owner` (and workspace owner cannot demote themselves).
+* **URL:** `/api/v1/workspaces/:id/members/:userId/role`
+* **Method:** `PUT`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `role` (string, enum: `workspace_owner`, `project_manager`, `team_member`, `client`, required)
+
+#### Sample Request Body
+```json
+{
+  "role": "project_manager"
+}
+```
+
+#### Sample Response (200 OK)
+Returns updated workspace document.
+
+---
+
+### 12. Remove Member
+Expels a member from the workspace. Restricted to `workspace_owner`.
+* **URL:** `/api/v1/workspaces/:id/members/:userId`
+* **Method:** `DELETE`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+#### Sample Response (200 OK)
+Returns updated workspace document.
+
+---
+
+### 13. Get System Permissions
+Lists all available platform resources and permission operations.
+* **URL:** `/api/v1/permissions`
+* **Method:** `GET`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+#### Sample Response (200 OK)
+```json
+{
+  "success": true,
+  "message": "Permissions retrieved successfully",
+  "data": [
+    {
+      "_id": "67a960b4afbc92496bf7cedb",
+      "resource": "projects",
+      "action": "create",
+      "description": "Create Projects"
+    }
+  ]
+}
+```
+
+---
+
+### 14. Get Roles
+Lists system default roles and custom workspace-level roles.
+* **URL:** `/api/v1/roles`
+* **Method:** `GET`
+* **Query Parameters:**
+  - `workspaceId` (string, optional - filters to include custom roles for this workspace)
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+
+---
+
+### 15. Create Custom Workspace Role
+Registers a custom workspace role mapping permission ObjectIds. Restricted to `workspace_owner`.
+* **URL:** `/api/v1/roles`
+* **Method:** `POST`
+* **Headers Required:** `Authorization: Bearer <accessToken>`
+* **Body Parameters:**
+  - `name` (string, required)
+  - `description` (string, optional)
+  - `workspaceId` (string, required)
+  - `permissions` (array of permission ObjectIds, required)
+
+#### Sample Request Body
+```json
+{
+  "name": "Release Engineer",
+  "description": "Manages builds and releases",
+  "workspaceId": "67a960c6bb802c92bfb30d43",
+  "permissions": ["67a960b4afbc92496bf7cedb"]
+}
+```
+
+#### Sample Response (211 Created)
+```json
+{
+  "success": true,
+  "message": "Custom role created successfully",
+  "data": {
+    "_id": "67a960c6bb802c92bfb30d77",
+    "name": "Release Engineer",
+    "description": "Manages builds and releases",
+    "workspaceId": "67a960c6bb802c92bfb30d43",
+    "permissions": [
+      {
+        "_id": "67a960b4afbc92496bf7cedb",
+        "resource": "projects",
+        "action": "create",
+        "description": "Create Projects"
+      }
+    ]
+  }
+}
+```
